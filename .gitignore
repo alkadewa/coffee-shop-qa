@@ -1,0 +1,11 @@
+# Jangan commit rahasia / artefak lokal
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+artifacts/*.csv
+.DS_Store
