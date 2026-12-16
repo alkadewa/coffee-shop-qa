@@ -166,8 +166,10 @@ Variabel yang bisa dioverride: `KENARI_API_KEY`, `KENARI_BASE_URL`, `KENARI_MODE
 
 **Skrip presentasi 3 menit**
 1. Tunjukkan masalah + diagram arsitektur.
-2. Demo 2 pertanyaan normal (perhatikan panel *Tool & sumber*).
-3. Demo pertanyaan lanjutan → buktikan memory.
+2. Demo 2 pertanyaan normal (perhatikan panel *Tool & sumber* + badge *✅ terverifikasi katalog*),
+   lalu ganti **Mode jawab → 🔗 RAG murni (LCEL)** dan tanyakan hal yang sama — bandingkan panel
+   jejaknya (dokumen retriever + skor) dengan mode Agent.
+3. Demo pertanyaan lanjutan → buktikan memory (mode Agent).
 4. Demo pertanyaan menjebak → buktikan anti-halusinasi.
 5. Tampilkan skor evaluasi §10 dan jelaskan keterbatasan.
 
@@ -209,7 +211,8 @@ Contoh format ringkasan yang bisa ditempel ke laporan:
 
 | Gejala | Penyebab & solusi |
 |---|---|
-| `401 Unauthorized` | API key salah/kadaluarsa. Cek `KENARI_API_KEY`, saldo akun Kenari. |
+| `401 Unauthorized` | API key salah/kadaluarsa. Cek `KENARI_API_KEY`, saldo akun Kenari. Di UI (Railway) pesan ini tampil ramah tanpa traceback berkat `_pesan_error_ramah()`. |
+| Jawaban "Layanan sibuk (429)" / "Koneksi terganggu" | Kuota/hujan request di endpoint Kenari. UI menunggu lalu menampilkan pesan ramah; coba lagi beberapa saat. |
 | `ModuleNotFoundError: sentence_transformers` | Jalankan sel `%pip install`, atau biarkan fallback TF-IDF. |
 | Embedding lambat / gagal unduh | Jaringan lambat. Fallback TF-IDF otomatis; untuk kualitas terbaik, coba ulang. |
 | `create_agent` error terkait tool calling | Model/endpoint tidak mendukung function calling. Ganti model atau gunakan chain RAG §6. |
@@ -229,7 +232,21 @@ Contoh format ringkasan yang bisa ditempel ke laporan:
 
 ---
 
-## 12. Referensi
+## 12. Pemetaan Chapter Silabus (GNF)
+
+| Chapter | Diwujudkan di project ini sebagai | Yang **tidak** diklaim |
+|---|---|---|
+| Ch. 1 — What Is Generative AI | Konsep LLM/transformer/tokenisasi/evolusi GPT dijelaskan di presentasi & laporan | — |
+| Ch. 2 — LangChain for LLM Apps | Chains (LCEL), agents, memory, tools; keterbatasan LLM diatasi retrieval + tools presisi | — |
+| Ch. 3 — Getting Started with LangChain | `ChatOpenAI` ke endpoint OpenAI-compatible Kenari, prompt, LCEL chain di UI & notebook | text-to-image, local model |
+| Ch. 4 — Building Capable Assistants | Custom `@tool` pandas, `create_agent`, visual interface Streamlit, fact-check harga katalog | — |
+| Ch. 5 — Building a Chatbot Like ChatGPT | RAG (document loader CSV → retriever), dokumentasi skor retrieval di panel jejak, memory `InMemorySaver`+`thread_id`, moderasi input/output | vector store embeddings di hosting (TF-IDF); MiniLM didemokan di notebook |
+| Ch. 6 — Developing Software with Generative AI | Error handling: `401/429/koneksi` di `_pesan_error_ramah()` tanpa traceback; moderasi sebagai finishing touch | code LLM / developer agent |
+| Ch. 7 — LLMs for Data Science | Tab Dataset (EDA katalog: filter kategori, penjualan per kategori, top estimasi pendapatan) + tool `statistik_menu`/`menu_terlaris` berbasis agent | AutoML pipeline |
+
+---
+
+## 13. Referensi
 
 - Ben Auffarth & Leonid Kuligin, *Generative AI with LangChain* (2nd Ed.), Chapter 3–5.
 - Repository buku: <https://github.com/benman1/generative_ai_with_langchain>
@@ -238,7 +255,7 @@ Contoh format ringkasan yang bisa ditempel ke laporan:
 
 ---
 
-## 13. Alur pengerjaan sesuai prosedur project
+## 14. Alur pengerjaan sesuai prosedur project
 
 | Langkah prosedur | Yang dikerjakan di sini | Bukti |
 |---|---|---|
