@@ -147,6 +147,12 @@ ChatOpenAI(
 
 Variabel yang bisa dioverride: `KENARI_API_KEY`, `KENARI_BASE_URL`, `KENARI_MODEL`.
 
+**Pemilih model di UI:** dropdown *Model AI (Kenari)* di sidebar mengambil katalog live dari
+`GET https://kenari.id/v1/models` (di-cache 1 jam via `st.cache_data`), difilter hanya model
+endpoint `chat` yang mendukung **tool calling** (wajib untuk mode Agent) dan belum sunset;
+model `:free` ditandai *Gratis*. Default dropdown mengikuti `KENARI_MODEL`. Mengganti model
+membuat agent/checkpointer baru (thread memory reset). Katalog lengkap: <https://kenari.id/models>.
+
 ---
 
 ## 7. Contoh pertanyaan untuk demo

@@ -15,8 +15,11 @@ mengaktifkan vector store MiniLM multilingual bila RAM mencukupi.
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import time
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -214,7 +217,7 @@ def format_jejak_retrieval(pairs: list[tuple[Document, float | None]]) -> str:
     return "\n".join(baris)
 
 
-def _pesan_error_ramah(exc: Exception) -> str:
+def _pesan_error_ramah(exc: Exception, model_name: str | None = None) -> str:
     """Terjemahkan error LLM menjadi pesan user-friendly (tanpa traceback).
 
     Traceback lengkap tetap berguna di log server, tetapi tidak boleh
@@ -222,6 +225,13 @@ def _pesan_error_ramah(exc: Exception) -> str:
     """
     nama = type(exc).__name__.lower()
     pesan = str(exc).lower()
+    if "404" in pesan or "model_not_found" in pesan or ("model" in pesan and "not found" in pesan):
+        return (
+            f"🤖 **Model `{model_name or 'terpilih'}` tidak tersedia untuk API key ini (404).**\n\n"
+            "Model mungkin tidak termasuk paket/kuota key Kenari Anda, sudah dipensiunkan, "
+            "atau tidak mendukung tool calling. Pilih model chat lain di **Model AI (Kenari)** — "
+            "yang berlabel gratis (`:free`) tidak memotong saldo."
+        )
     if "auth" in nama or "401" in pesan or "unauthorized" in pesan or "invalid api key" in pesan:
         return (
             "🔑 **API key tidak ditemukan atau tidak valid (401).**\n\n"
@@ -447,7 +457,7 @@ def moderasi_output(teks: str) -> tuple[bool, str]:
 # Rakit komponen (di-cache per API key)
 # ---------------------------------------------------------------------------
 @st.cache_resource(show_spinner="Menyiapkan asisten & knowledge base…")
-def siapkan(api_key: str) -> dict:
+def siapkan(api_key: str, model_name: str) -> dict:
     path = cari_file_data()
     if path is None:
         raise FileNotFoundError("Dataset coffee_shop_menu.csv tidak ditemukan.")
@@ -458,7 +468,7 @@ def siapkan(api_key: str) -> dict:
     tools = bangun_tools(df, retriever)
 
     llm = ChatOpenAI(
-        model=MODEL_NAME, base_url=BASE_URL, api_key=api_key,
+        model=model_name, base_url=BASE_URL, api_key=api_key,
         temperature=0.0, timeout=90, max_retries=2,
     )
     agent = create_agent(
@@ -542,7 +552,7 @@ def siapkan(api_key: str) -> dict:
                                 j["hasil"] = str(m.content)[:600]
                                 break
         except Exception as exc:  # 401/429/koneksi/dll -> pesan ramah, bukan traceback
-            return {"jawaban": _pesan_error_ramah(exc), **kosong}
+            return {"jawaban": _pesan_error_ramah(exc, model_name), **kosong}
 
         lolos, alasan = moderasi_output(jawaban)
         if not lolos:
@@ -578,6 +588,57 @@ def ambil_key_tersimpan() -> str:
         return (st.secrets.get("KENARI_API_KEY", "") or "").strip()
     except Exception:
         return ""
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def muat_katalog_model(base_url: str) -> list[dict]:
+    """Ambil katalog model LIVE dari GET {base_url}/models (publik, tanpa key).
+
+    Hanya model yang layak untuk aplikasi ini yang dipertahankan:
+    endpoint "chat" DAN mendukung tool calling (wajib untuk mode Agent —
+    model tanpa tool_call akan diam-diam tidak pernah memanggil @tool),
+    serta belum melewati masa sunset. Harga dinormalisasi dari
+    micro-IDR/1M token menjadi Rupiah/1M token.
+    Kegagalan jaringan mengembalikan [] (UI jatuh ke model default env).
+    """
+    try:
+        req = urllib.request.Request(
+            base_url.rstrip("/") + "/models",
+            headers={"Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+    except Exception:
+        return []
+    sekarang = int(time.time())
+    hasil: list[dict] = []
+    for m in data.get("data", []):
+        if "chat" not in (m.get("endpoints") or []):
+            continue
+        if not m.get("tool_call"):
+            continue
+        sunset = m.get("sunset_at")
+        if sunset is not None and int(sunset) <= sekarang:
+            continue
+        pricing = m.get("pricing") or {}
+        def _rp(micro):
+            return int(round(micro / 1_000_000)) if isinstance(micro, (int, float)) else None
+        hasil.append({
+            "id": m.get("id", ""),
+            "name": m.get("name") or m.get("id", ""),
+            "owned_by": m.get("owned_by") or "",
+            "free": bool(pricing.get("free")) or str(m.get("id", "")).endswith(":free"),
+            "input_rp": _rp(pricing.get("input")),
+            "output_rp": _rp(pricing.get("output")),
+            "context_length": m.get("context_length"),
+        })
+    hasil.sort(key=lambda x: x["name"].lower())
+    return hasil
+
+
+def _label_model(m: dict) -> str:
+    gratis = " · Gratis" if m.get("free") else ""
+    return f"{m['name']} ({m['id']}){gratis}"
 
 
 def _contoh_pertanyaan() -> list[str]:
@@ -635,13 +696,52 @@ st.session_state.setdefault("thread_id", "web-" + uuid.uuid4().hex[:8])
 with st.sidebar:
     st.markdown('<div class="brand">☕ Kopi Assistant</div>', unsafe_allow_html=True)
     st.caption("🌐 Online (Railway)" if MODE_ONLINE else "💻 Lokal (localhost)")
-    st.caption("Coffee Shop Menu Q&A · LangChain · DeepSeek V4.1 Flash")
+    st.caption("Coffee Shop Menu Q&A · LangChain · Kenari")
 
     halaman = st.radio("Menu", ["💬 Chat", "📊 Dataset", "ℹ️ Tentang"], label_visibility="collapsed")
 
     st.divider()
     st.subheader("⚙️ Konfigurasi")
-    st.caption(f"Model: `{MODEL_NAME}`")
+
+    katalog = muat_katalog_model(BASE_URL)
+    peta_model = {m["id"]: m for m in katalog}
+    if MODEL_NAME not in peta_model:
+        # Default env tidak ada di katalog chat+tool saat ini: tetap tampilkan
+        # sebagai opsi pertama agar perilaku lama tidak hilang diam-diam.
+        peta_model[MODEL_NAME] = {
+            "id": MODEL_NAME, "name": MODEL_NAME, "owned_by": "",
+            "free": False, "input_rp": None, "output_rp": None, "context_length": None,
+        }
+    opsi_id = [MODEL_NAME] + [m["id"] for m in katalog if m["id"] != MODEL_NAME]
+    model_terpilih = st.selectbox(
+        "Model AI (Kenari)",
+        opsi_id,
+        index=0,
+        format_func=lambda mid: _label_model(peta_model[mid]),
+        help=(
+            "Daftar diambil LIVE dari katalog Kenari (GET /v1/models), difilter hanya "
+            "model endpoint chat yang mendukung tool calling (wajib untuk mode Agent). "
+            "Default mengikuti variabel KENARI_MODEL. Ganti model = thread agent baru."
+        ),
+    )
+    m_terpilih = peta_model.get(model_terpilih, {})
+    if m_terpilih.get("free"):
+        detail_model = "Gratis (`:free`, tidak memotong saldo)"
+    elif m_terpilih.get("input_rp") is not None:
+        detail_model = f"Rp{m_terpilih['input_rp']:,} in / Rp{m_terpilih['output_rp']:,} out per 1M token"
+    else:
+        detail_model = "Harga tidak tersedia di katalog live"
+    konteks = f" · konteks {m_terpilih['context_length']:,}" if m_terpilih.get("context_length") else ""
+    st.caption(f"{detail_model}{konteks}")
+    if not katalog:
+        st.caption("⚠️ Katalog live gagal dimuat — memakai model default Railway (`KENARI_MODEL`).")
+    # Ganti model -> agent baru (checkpointer baru): thread memory di-reset,
+    # riwayat yang tampil di layar tidak dihapus.
+    model_sebelumnya = st.session_state.get("model_terakhir")
+    if model_sebelumnya is not None and model_sebelumnya != model_terpilih:
+        st.session_state.thread_id = "web-" + uuid.uuid4().hex[:8]
+        st.caption("🔁 Model diganti — thread agent baru dimulai (memory agent reset).")
+    st.session_state.model_terakhir = model_terpilih
     st.caption(f"Endpoint: `{BASE_URL}`")
 
     key_tersimpan = ambil_key_tersimpan()
@@ -688,7 +788,7 @@ komp = None
 komp_error = None
 if api_key:
     try:
-        komp = siapkan(api_key)
+        komp = siapkan(api_key, model_terpilih)
     except Exception as exc:
         komp_error = str(exc)
 
@@ -753,7 +853,7 @@ if halaman == "💬 Chat":
             )
     elif komp is not None:
         st.caption(
-            f"✅ Retriever aktif: {komp['backend']} · Model: `{MODEL_NAME}` · Mode: {mode_pilihan}"
+            f"✅ Retriever aktif: {komp['backend']} · Model: `{model_terpilih}` · Mode: {mode_pilihan}"
         )
 
     for pesan in st.session_state.messages:
@@ -789,7 +889,7 @@ if halaman == "💬 Chat":
                     hasil_tanya = komp["tanya"](prompt, st.session_state.thread_id, mode_jawab)
                 except Exception as exc:  # jaring pengaman terakhir: tetap tanpa traceback
                     hasil_tanya = {
-                        "jawaban": _pesan_error_ramah(exc), "jejak": [],
+                        "jawaban": _pesan_error_ramah(exc, model_terpilih), "jejak": [],
                         "peringatan": [], "harga_terverifikasi": False,
                     }
             jawaban = hasil_tanya["jawaban"]
@@ -896,6 +996,15 @@ Mode-nya dapat diganti penguji lewat **"Mode jawab"** di sidebar, sehingga kompo
 | Ch. 5 — Building a Chatbot | RAG + retriever document loader dari CSV, memory `thread_id`, moderasi input/output |
 | Ch. 6 — Developing Software with GenAI | **Error handling**: kegagalan LLM (401/429/koneksi) diterjemahkan ke pesan ramah tanpa traceback; code/dev agent **tidak** diklaim |
 | Ch. 7 — LLMs for Data Science | Tab **📊 Dataset** (EDA: filter, total penjualan per kategori, top estimasi pendapatan) + tool `statistik_menu`/`menu_terlaris` untuk eksplorasi via chat; AutoML **tidak** diklaim |
+
+### 🤖 Pilihan model (Kenari)
+- Model dapat diganti pengunjung lewat dropdown **"Model AI (Kenari)"** di sidebar.
+- Daftarnya diambil **live** dari katalog Kenari (`GET /v1/models`, di-cache 1 jam) lalu
+  difilter hanya model endpoint `chat` yang **mendukung tool calling** — syarat wajib mode
+  Agent; model tanpa tool_call tidak akan pernah memanggil `@tool` secara diam-diam.
+- Model berlabel **Gratis** (`:free`) tidak memotong saldo. Model default mengikuti variabel
+  `KENARI_MODEL` di Railway. Mengganti model memulai thread agent baru (memory agent reset).
+- Katalog lengkap: [kenari.id/models](https://kenari.id/models)
 
 ### Catatan hosting (Railway)
 - API key dibaca dari variabel **`KENARI_API_KEY`** (Railway → Variables), sehingga
