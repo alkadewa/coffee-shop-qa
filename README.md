@@ -11,6 +11,20 @@ ketersediaan tidak diarang.
 
 > Mini Project — Generative AI Fundamental (GNF), CCIT Fakultas Teknik UI.
 
+**Fitur Ruang Seduh Assistant (v2):**
+
+- **Mode Pelanggan / Penguji / Barista–Manager** — tampilan pelanggan bersih (tanpa jargon);
+  detail teknis LangChain hanya di Mode Penguji; Mode Barista memakai system prompt operasional.
+- **Halaman Menu visual** per kategori dengan tombol *Tambah* ke keranjang.
+- **Smart Order Builder** — pesan lewat chat (`tambah_pesanan`) atau tombol Menu →
+  keranjang per `thread_id` → total, estimasi waktu, poin loyalitas → ringkasan siap kirim via WhatsApp.
+- **Rekomendasi & pairing** (`rekomendasi_menu`, `pasangan_menu`), **menu paling lambat** (`menu_paling_lambat`).
+- **Kalkulator loyalitas & estimasi waktu pickup** — tool deterministik berbasis aturan bisnis
+  *contoh* Ruang Seduh (1 poin per $1; 100 poin = minuman gratis ≤ $5.00; waktu seduh per jenis
+  minuman) — lihat `hitung_poin`/`estimasi_menit_satu` di `streamlit_app.py`.
+- **Klasifikasi keluhan** berbasis frasa spesifik sebelum LLM (`klasifikasi_keluhan`).
+- **Dashboard operasional per toko** (filter toko & kategori, KPI, kandidat promo) untuk Barista/Penguji.
+
 ---
 
 ## 1. Ringkasan masalah
