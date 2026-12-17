@@ -1198,7 +1198,7 @@ with st.sidebar:
     if persona == "Pelanggan":
         st.subheader("Ruang Seduh")
         st.caption("Buka setiap hari 07.00–21.00")
-        st.caption("Cara pesan: tanya menu di chat, susun di panel Pesanan, kirim via WhatsApp.")
+        st.caption("Cara pesan: tanya menu di chat, susun di panel Pesanan, simpan pesanan untuk melihatnya di halaman Tentang.")
     else:
         st.subheader("Dataset")
         if df_tampilan is not None:
@@ -1278,10 +1278,12 @@ def render_panel_pesanan():
             f"Estimasi siap: sekitar {menit} menit",
             f"Poin loyalitas diperoleh: {poin['poin']} poin",
         ]
-        url_wa = "https://wa.me/?text=" + urllib.parse.quote("\n".join(baris_pesan), safe="")
         cb1, cb2 = st.columns(2)
         with cb1:
-            st.link_button("Kirim via WhatsApp", url_wa, width="stretch")
+            if st.button("Simpan Pesanan", key="cart-save", width="stretch"):
+                # Simpan pesanan ke session state untuk ditampilkan di halaman Tentang
+                st.session_state["pesanan_tersimpan"] = cart
+                st.toast("Pesanan berhasil disimpan!")
         with cb2:
             if st.button("Kosongkan pesanan", key="cart-clear", width="stretch"):
                 cart.clear()
@@ -1311,7 +1313,7 @@ def render_menu_visual():
                 cols = st.columns(3)
                 for j, row in enumerate(rows.iloc[i:i + 3].itertuples()):
                     with cols[j]:
-                        with st.container(border=True):
+                        with st.container(border=True, width="100%"):
                             st.markdown(f"**{row.item_name}** ({row.size})")
                             st.caption(f"{row.type} · terjual {int(row.qty_sold):,} unit")
                             label_harga = f"**${float(row.price_usd):.2f}**"
@@ -1454,7 +1456,7 @@ if halaman == "Chat":
             st.markdown("### Halo! Mau cari menu apa hari ini di Ruang Seduh?")
             st.info(
                 "Cara pesan: **1)** Tanya atau minta rekomendasi di chat — "
-                "**2)** Susun pesanan di panel Pesanan — **3)** Kirim via WhatsApp."
+                "**2)** Susun pesanan di panel Pesanan — **3)** Simpan pesanan untuk melihatnya di halaman Tentang."
             )
             kartu_saran = [
                 ("Harga Cappuccino Large", "Cek harga per ukuran",
@@ -1595,31 +1597,38 @@ elif halaman == "Dataset":
 
 # ---------------- Halaman Tentang ----------------
 elif halaman == "Tentang" and persona == "Pelanggan":
-    st.markdown(
-        """
-### Tentang Ruang Seduh
+    # Tampilkan pesanan pelanggan
+    st.markdown("### Pesanan Pelanggan")
 
-Ruang Seduh Assistant adalah virtual barista Ruang Seduh. Semua harga, menu, dan
-ketersediaannya dijawab langsung dari katalog Ruang Seduh — bukan karangan model AI.
+    # Cek apakah ada pesanan yang tersimpan
+    if "pesanan_tersimpan" in st.session_state and st.session_state["pesanan_tersimpan"]:
+        pesanan = st.session_state["pesanan_tersimpan"]
 
-### Cara pesan dalam 3 langkah
-1. **Tanya atau minta rekomendasi** di halaman Chat (mis. “kopi susu paling laris di bawah $4”).
-2. **Susun pesanan** di panel Pesanan — lewat chat (“pesan 1 Cappuccino Large”) atau tombol
-   *Tambah* di halaman Menu. Ubah jumlah dengan tombol − / +.
-3. **Kirim pesanan** lewat tombol WhatsApp di panel Pesanan (diambil di Ruang Seduh).
+        # Tampilkan ringkasan pesanan
+        st.info(f"**Pesanan tersimpan:** {len(pesanan)} item")
 
-### Loyalitas & waktu ambil (aturan contoh Ruang Seduh)
-- **Poin:** 1 poin per $1 belanja. **100 poin** = 1 minuman gratis (maksimal $5.00).
-- **Estimasi siap** dihitung per jenis minuman/makanan (espresso ±4 menit, teh/cokelat
-  hangat ±3 menit, bakery ±2 menit, Large +1 menit) — estimasi, bukan janji waktu pasti.
+        # Tampilkan detail pesanan
+        for item_id, qty in pesanan.items():
+            # Cari detail item dari dataframe
+            row = df_tampilan[df_tampilan["item_id"] == item_id.split("|")[0]].iloc[0]
+            size = item_id.split("|")[1]
+            nama = row["item_name"]
+            harga = row["price_usd"]
+            st.markdown(f"- **{nama}** ({size}) x{qty} — ${harga * qty:.2f}")
 
-### Ada kendala dengan pesanan?
-Sampaikan lewat chat (mis. “kopi saya datang masih dingin”) — pesanmu langsung
-terklasifikasi dan diteruskan sebagai tindak lanjut untuk tim kami.
+        # Tampilkan total
+        total = sum(
+            df_tampilan[df_tampilan["item_id"] == item_id.split("|")[0]].iloc[0]["price_usd"] * qty
+            for item_id, qty in pesanan.items()
+        )
+        st.markdown(f"**Total:** ${total:.2f}")
 
-Buka setiap hari 07.00–21.00 di kedai Ruang Seduh.
-        """
-    )
+        # Tombol kosongkan pesanan
+        if st.button("Kosongkan Pesanan", key="kosongkan_pesanan"):
+            st.session_state["pesanan_tersimpan"] = {}
+            st.rerun()
+    else:
+        st.info("Belum ada pesanan yang tersimpan. Gunakan tombol 'Simpan Pesanan' di panel pesanan untuk menyimpan pesanan Anda.")
 elif halaman == "Tentang" and persona == "Barista / Manager":
     st.markdown(
         """
