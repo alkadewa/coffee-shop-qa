@@ -1,4 +1,7 @@
-"""Streamlit UI demo — Coffee Shop Menu Q&A Assistant (versi online/Railway).
+"""Streamlit UI demo — Ruang Seduh Assistant (Virtual Barista) versi online/Railway.
+
+Judul project: Ruang Seduh Assistant: Virtual Barista Berbasis LangChain untuk
+Tanya-Jawab Menu, Harga, dan Ketersediaan Produk Kedai Kopi Ruang Seduh.
 
 Jalankan lokal:
     streamlit run streamlit_app.py
@@ -41,7 +44,7 @@ BASE_URL = os.getenv("KENARI_BASE_URL", "https://kenari.id/v1")
 MODEL_NAME = os.getenv("KENARI_MODEL", "deepseek-v4-1-flash")
 
 st.set_page_config(
-    page_title="Kopi Assistant — Menu Q&A",
+    page_title="Ruang Seduh Assistant — Virtual Barista",
     page_icon="☕",
     layout="centered",
     initial_sidebar_state="expanded",
@@ -258,7 +261,7 @@ def _pesan_error_ramah(exc: Exception, model_name: str | None = None) -> str:
 # ---------------------------------------------------------------------------
 # Prompt (identik dengan notebook)
 # ---------------------------------------------------------------------------
-SYSTEM_PROMPT = """Anda adalah "Kopi Assistant", asisten virtual sebuah kedai kopi.
+SYSTEM_PROMPT = """Anda adalah "Ruang Seduh Assistant", asisten virtual kedai kopi Ruang Seduh.
 
 TUGAS
 Membantu pelanggan dan barista menjawab pertanyaan tentang katalog menu kedai kopi.
@@ -286,7 +289,7 @@ FORMAT JAWABAN
 # Prompt khusus mode RAG murni (LCEL): LLM hanya boleh memakai konteks
 # hasil retrieval, tanpa tools/memory — kontrasnya dengan mode Agent
 # justru jadi bahan demonstrasi komponen LangChain di presentasi.
-RAG_SYSTEM_PROMPT = """Anda adalah "Kopi Assistant", asisten virtual sebuah kedai kopi.
+RAG_SYSTEM_PROMPT = """Anda adalah "Ruang Seduh Assistant", asisten virtual kedai kopi Ruang Seduh.
 
 Jawab pertanyaan HANYA berdasarkan KONTEKS katalog menu yang diberikan.
 - Gunakan nama item, ukuran, dan harga PERSIS seperti tertulis di konteks.
@@ -694,9 +697,9 @@ st.session_state.setdefault("thread_id", "web-" + uuid.uuid4().hex[:8])
 
 # ---------------- Sidebar ----------------
 with st.sidebar:
-    st.markdown('<div class="brand">☕ Kopi Assistant</div>', unsafe_allow_html=True)
+    st.markdown('<div class="brand">☕ Ruang Seduh Assistant</div>', unsafe_allow_html=True)
     st.caption("🌐 Online (Railway)" if MODE_ONLINE else "💻 Lokal (localhost)")
-    st.caption("Coffee Shop Menu Q&A · LangChain · Kenari")
+    st.caption("Virtual Barista · LangChain · Kenari")
 
     halaman = st.radio("Menu", ["💬 Chat", "📊 Dataset", "ℹ️ Tentang"], label_visibility="collapsed")
 
@@ -798,8 +801,8 @@ n_item = len(df_tampilan) if df_tampilan is not None else "-"
 st.markdown(
     f"""
 <div class="hero">
-  <h1>☕ Kopi Assistant</h1>
-  <p>Tanya harga, rekomendasi, menu terlaris, dan ketersediaan toko — dijawab langsung dari katalog menu kedai kopi.</p>
+  <h1>☕ Ruang Seduh Assistant</h1>
+  <p>Tanya harga, rekomendasi, menu terlaris, dan ketersediaan toko — dijawab langsung dari katalog Ruang Seduh.</p>
   <span class="pill">{n_item} baris menu</span>
   <span class="pill">{n_kategori} kategori</span>
   <span class="pill">3 toko</span>
@@ -812,7 +815,7 @@ st.markdown(
 # ---------------- Halaman Chat ----------------
 if halaman == "💬 Chat":
     if not st.session_state.messages:
-        st.markdown("### Halo! 👋 Mau cari menu apa hari ini?")
+        st.markdown("### Halo! 👋 Mau cari menu apa hari ini di Ruang Seduh?")
         st.caption("Pilih contoh di bawah, atau ketik pertanyaanmu sendiri di kotak chat.")
 
         kartu_saran = [

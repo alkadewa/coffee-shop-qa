@@ -1,8 +1,13 @@
-# ☕ Coffee Shop Menu Q&A Assistant
+# ☕ Ruang Seduh Assistant — Virtual Barista
 
-Asisten tanya-jawab katalog menu kedai kopi berbasis **LangChain** dan **DeepSeek V4.1 Flash**
-(melalui endpoint OpenAI-compatible Kenari). Jawaban diambil **hanya dari dataset menu**, bukan
-dari ingatan LLM, sehingga harga dan ketersediaan tidak diarang.
+**Judul project:** *Ruang Seduh Assistant: Virtual Barista Berbasis LangChain untuk
+Tanya-Jawab Menu, Harga, dan Ketersediaan Produk Kedai Kopi Ruang Seduh.*
+
+Ruang Seduh Assistant adalah virtual barista (asisten tanya-jawab) kedai kopi **Ruang Seduh**
+berbasis **LangChain** dengan model yang dapat dipilih dari katalog **Kenari**
+(endpoint OpenAI-compatible; default mengikuti `KENARI_MODEL`). Jawaban diambil
+**hanya dari dataset menu Ruang Seduh**, bukan dari ingatan LLM, sehingga harga dan
+ketersediaan tidak diarang.
 
 > Mini Project — Generative AI Fundamental (GNF), CCIT Fakultas Teknik UI.
 

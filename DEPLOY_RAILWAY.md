@@ -47,7 +47,7 @@ Pilih SALAH SATU cara:
 cd "C:\Users\acer\OneDrive\Documents\SEMESTER 3 MODUL GenAI\PROJECT GenAI\Project_GenAI"
 git init
 git add .
-git commit -m "Coffee Shop Menu Q&A - Streamlit + LangChain"
+git commit -m "Ruang Seduh Assistant - Streamlit + LangChain"
 git branch -M main
 git remote add origin https://github.com/USERNAME/coffee-shop-qa.git
 git push -u origin main

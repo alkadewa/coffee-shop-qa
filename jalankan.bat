@@ -1,9 +1,9 @@
 @echo off
-title Kopi Assistant - Streamlit
+title Ruang Seduh Assistant - Streamlit
 cd /d "%~dp0"
 
 echo ============================================================
-echo   Kopi Assistant - Coffee Shop Menu Q and A
+echo   Ruang Seduh Assistant - Virtual Barista
 echo ============================================================
 echo.
 
