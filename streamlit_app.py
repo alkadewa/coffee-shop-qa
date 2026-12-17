@@ -158,7 +158,7 @@ def buat_dokumen(df: pd.DataFrame) -> list[Document]:
                 f"Kategori: {r['category']}; jenis: {r['type']}. "
                 f"Harga ${r['price_usd']:.2f}. "
                 f"Terjual {int(r['qty_sold']):,} unit dari {int(r['n_transactions']):,} transaksi. "
-                f"Tersedia di: {r['stores']}."
+                "Tersedia di: Ruang Seduh."
             ),
             metadata={
                 "item_id": r["item_id"], "item_name": r["item_name"], "size": r["size"],
@@ -320,7 +320,7 @@ asisten operasional untuk staf dan manajer kedai kopi Ruang Seduh.
 
 TUGAS
 Membantu staf menjawab pertanyaan operasional dari katalog menu: item terlaris,
-item paling lambat (kandidat promo), estimasi pendapatan, ketersediaan per toko,
+item paling lambat (kandidat promo), estimasi pendapatan, ketersediaan menu,
 dan ringkasan statistik. Jawaban selalu dalam Bahasa Indonesia, ringkas, dan padat.
 
 SUMBER KEBENARAN (WAJIB)
@@ -494,7 +494,7 @@ def bangun_tools(df: pd.DataFrame, retriever, keranjang: dict):
             f"{r.item_name} | ukuran {r.size} | ${r.price_usd:.2f} | {r.category}/{r.type}\n"
             f"  terjual {int(r.qty_sold):,} unit dari {int(r.n_transactions):,} transaksi\n"
             f"  estimasi pendapatan ${r.estimasi_revenue:,.2f}\n"
-            f"  tersedia di: {r.stores}"
+            "  tersedia di: Ruang Seduh"
             for r in hasil.itertuples()
         )
 
@@ -523,7 +523,6 @@ def bangun_tools(df: pd.DataFrame, retriever, keranjang: dict):
     def statistik_menu() -> str:
         """Ringkasan statistik katalog: jumlah item, kategori, rentang harga, toko, total penjualan."""
         per_kategori = df.groupby("category").size().sort_values(ascending=False)
-        toko = sorted({s.strip() for x in df["stores"] for s in x.split(",") if s.strip()})
         return (
             f"Total baris menu: {len(df)}\n"
             f"Nama item unik: {df['item_name'].nunique()}\n"
@@ -531,7 +530,7 @@ def bangun_tools(df: pd.DataFrame, retriever, keranjang: dict):
             f"Total unit terjual: {df['qty_sold'].sum():,}\n"
             f"Total estimasi pendapatan: ${df['estimasi_revenue'].sum():,.2f}\n"
             f"Kategori: {', '.join(f'{k} ({v})' for k, v in per_kategori.items())}\n"
-            f"Toko: {', '.join(toko)}"
+            "Toko: Ruang Seduh (satu kedai)"
         )
 
     @tool
@@ -672,7 +671,7 @@ def bangun_tools(df: pd.DataFrame, retriever, keranjang: dict):
         menit = estimasi_menit_satu(str(row["type"]), str(row["category"]), str(row["size"]), int(jumlah or 1))
         return (
             f"{row['item_name']} ({row['size']}) x{int(jumlah or 1)}: estimasi siap sekitar "
-            f"{menit} menit. Tersedia di: {row['stores']}"
+            f"{menit} menit. Tersedia di: Ruang Seduh"
         )
 
     def _thread_dari_config(config) -> str:
@@ -1004,7 +1003,7 @@ def _contoh_pertanyaan() -> list[str]:
         "Menu kopi apa yang paling laris?",
         "Tunjukkan camilan di bawah $3.",
         "Apa menu termurah di seluruh katalog?",
-        "Apakah Earl Grey tersedia di Astoria?",
+        "Apakah Earl Grey tersedia di Ruang Seduh?",
     ]
 
 
@@ -1198,7 +1197,6 @@ with st.sidebar:
     st.divider()
     if persona == "Pelanggan":
         st.subheader("Ruang Seduh")
-        st.caption("Astoria · Hell's Kitchen · Lower Manhattan")
         st.caption("Buka setiap hari 07.00–21.00")
         st.caption("Cara pesan: tanya menu di chat, susun di panel Pesanan, kirim via WhatsApp.")
     else:
@@ -1232,12 +1230,7 @@ if komp is not None:
         komp["keranjang"].pop(_thread_lama, None)
 
 
-def _daftar_toko() -> list[str]:
-    if df_tampilan is None:
-        return ["Astoria", "Hell's Kitchen", "Lower Manhattan"]
-    return sorted({s.strip() for x in df_tampilan["stores"] for s in str(x).split(",") if s.strip()})
-
-
+# Ruang Seduh adalah satu kedai tunggal — tidak ada lagi daftar/pemilih toko.
 def render_panel_pesanan():
     """Panel keranjang: isi dari tombol Menu dan/atau tool tambah_pesanan via chat."""
     if komp is None or persona == "Barista / Manager":
@@ -1267,7 +1260,7 @@ def render_panel_pesanan():
             if c_plus.button("+", key=f"cart-plus-{kunci}", width="stretch"):
                 e["qty"] += 1
                 st.rerun()
-        toko = st.selectbox("Ambil di toko", _daftar_toko(), key="toko_pickup")
+        toko = "Ruang Seduh"
         menit = estimasi_menit_pesanan(items)
         poin = hitung_poin(total)
         st.markdown(
@@ -1341,22 +1334,13 @@ def render_dashboard(include_raw: bool = False):
         st.error("Dataset tidak ditemukan.")
         return
     st.subheader("Dataset & Dashboard" if include_raw else "Dashboard Operasional")
-    c_toko, c_kat = st.columns(2)
-    with c_toko:
-        toko_pilih = st.multiselect(
-            "Filter toko", _daftar_toko(), default=_daftar_toko(),
-            key=f"dash-toko-{include_raw}",
-        )
-    with c_kat:
-        kategori = st.multiselect(
-            "Filter kategori", sorted(df_tampilan["category"].unique()),
-            default=sorted(df_tampilan["category"].unique()),
-            key=f"dash-kat-{include_raw}",
-        )
+    st.caption("Ruang Seduh adalah satu kedai — dashboard berfokus pada kategori dan penjualan.")
+    kategori = st.multiselect(
+        "Filter kategori", sorted(df_tampilan["category"].unique()),
+        default=sorted(df_tampilan["category"].unique()),
+        key=f"dash-kat-{include_raw}",
+    )
     filtered = df_tampilan[df_tampilan["category"].isin(kategori)]
-    if toko_pilih:
-        mask_toko = filtered["stores"].apply(lambda s: any(t in str(s) for t in toko_pilih))
-        filtered = filtered[mask_toko]
     if filtered.empty:
         st.info("Tidak ada data pada filter terpilih.")
         return
@@ -1377,15 +1361,6 @@ def render_dashboard(include_raw: bool = False):
         st.caption("Top 10 estimasi pendapatan (harga × qty_sold)")
         top = filtered.nlargest(10, "estimasi_revenue")[["item_name", "estimasi_revenue"]]
         st.bar_chart(top.set_index("item_name"), color="#6F4E37")
-    st.caption("Unit terjual item yang tersedia per toko (satu item dapat tersedia di lebih dari satu toko)")
-    per_toko = pd.Series(
-        {t: int(filtered[filtered["stores"].str.contains(t, regex=False)]["qty_sold"].sum())
-         for t in _daftar_toko()},
-        dtype=float,
-    )
-    per_toko = per_toko[per_toko > 0].sort_values(ascending=False)
-    if not per_toko.empty:
-        st.bar_chart(per_toko, color="#8A5A3B")
     st.caption("Kandidat promo — 10 item dengan penjualan terendah pada filter ini")
     lambat = filtered.nsmallest(10, "qty_sold")[
         ["item_id", "item_name", "size", "category", "price_usd", "qty_sold"]
@@ -1432,7 +1407,6 @@ st.markdown(
   <p>Tanya harga, rekomendasi, menu terlaris, dan ketersediaan toko — dijawab langsung dari katalog Ruang Seduh.</p>
   <span class="pill">{n_item} pilihan menu</span>
   <span class="pill">{n_kategori} kategori</span>
-  <span class="pill">3 toko</span>
   <span class="pill">{"Online" if MODE_ONLINE else "Lokal"}</span>
 </div>
 """,
@@ -1473,14 +1447,14 @@ if halaman == "Chat":
                  "Apakah ada minuman cokelat hangat?"),
                 ("Menu termurah", "Harga terendah di seluruh katalog",
                  "Apa menu termurah di seluruh katalog?"),
-                ("Cek ketersediaan toko", "Mis. tersedia di Astoria?",
-                 "Apakah Earl Grey tersedia di Astoria?"),
+                ("Cek ketersediaan menu", "Mis. tersedia di Ruang Seduh?",
+                 "Apakah Earl Grey tersedia di Ruang Seduh?"),
             ]
         else:
             st.markdown("### Halo! Mau cari menu apa hari ini di Ruang Seduh?")
             st.info(
                 "Cara pesan: **1)** Tanya atau minta rekomendasi di chat — "
-                "**2)** Susun pesanan di panel Pesanan — **3)** Pilih toko dan kirim via WhatsApp."
+                "**2)** Susun pesanan di panel Pesanan — **3)** Kirim via WhatsApp."
             )
             kartu_saran = [
                 ("Harga Cappuccino Large", "Cek harga per ukuran",
@@ -1632,8 +1606,7 @@ ketersediaannya dijawab langsung dari katalog Ruang Seduh — bukan karangan mod
 1. **Tanya atau minta rekomendasi** di halaman Chat (mis. “kopi susu paling laris di bawah $4”).
 2. **Susun pesanan** di panel Pesanan — lewat chat (“pesan 1 Cappuccino Large”) atau tombol
    *Tambah* di halaman Menu. Ubah jumlah dengan tombol − / +.
-3. **Pilih toko ambil** (Astoria, Hell's Kitchen, atau Lower Manhattan), lalu kirim ringkasan
-   pesanan lewat tombol WhatsApp.
+3. **Kirim pesanan** lewat tombol WhatsApp di panel Pesanan (diambil di Ruang Seduh).
 
 ### Loyalitas & waktu ambil (aturan contoh Ruang Seduh)
 - **Poin:** 1 poin per $1 belanja. **100 poin** = 1 minuman gratis (maksimal $5.00).
@@ -1644,7 +1617,7 @@ ketersediaannya dijawab langsung dari katalog Ruang Seduh — bukan karangan mod
 Sampaikan lewat chat (mis. “kopi saya datang masih dingin”) — pesanmu langsung
 terklasifikasi dan diteruskan sebagai tindak lanjut untuk tim kami.
 
-Buka setiap hari 07.00–21.00 di tiga toko Ruang Seduh.
+Buka setiap hari 07.00–21.00 di kedai Ruang Seduh.
         """
     )
 elif halaman == "Tentang" and persona == "Barista / Manager":
@@ -1656,9 +1629,9 @@ Persona staf Ruang Seduh Assistant untuk kebutuhan operasional:
 
 - **Menu terlaris & paling lambat** per kategori — kandidat promo dari penjualan terendah.
 - **Estimasi pendapatan** selalu berlabel estimasi (`price_usd × qty_sold`), bukan akuntansi.
-- **Ketersediaan per toko** dari kolom stores katalog (Astoria, Hell's Kitchen, Lower Manhattan).
-- Halaman **Dashboard** merangkum KPI, grafik per kategori/per toko, dan kandidat promo
-  dengan filter toko & kategori. Keluhan pelanggan yang masuk lewat chat terklasifikasi
+- **Ketersediaan menu** adalah ketersediaan di satu kedai Ruang Seduh itu sendiri.
+- Halaman **Dashboard** merangkum KPI, grafik per kategori, dan kandidat promo
+  dengan filter kategori. Keluhan pelanggan yang masuk lewat chat terklasifikasi
   otomatis (kategori + saran tindakan staf).
 
 Aturan loyalitas (1 poin per $1; 100 poin = minuman gratis ≤ $5.00) dan estimasi waktu
@@ -1725,6 +1698,8 @@ system prompt operasional pada agent yang sama.
   dan tidak boros RAM. Vector store MiniLM multilingual tetap didemonstrasikan di notebook.
 - `estimasi_revenue = price_usd × qty_sold` adalah asumsi analitis, bukan data akuntansi.
 - Guardrail berbasis aturan tidak sempurna; selalu verifikasi info penting.
-- Dataset: 80 baris menu, 3 toko (Astoria, Hell's Kitchen, Lower Manhattan).
+- Dataset: 80 baris menu kedai Ruang Seduh. Kolom `stores` pada CSV sumber
+  dipertahankan apa adanya (terlihat di Mode Penguji), tetapi aplikasi
+  memperlakukannya sebagai satu kedai Ruang Seduh.
         """
     )

@@ -23,7 +23,9 @@ ketersediaan tidak diarang.
   *contoh* Ruang Seduh (1 poin per $1; 100 poin = minuman gratis ≤ $5.00; waktu seduh per jenis
   minuman) — lihat `hitung_poin`/`estimasi_menit_satu` di `streamlit_app.py`.
 - **Klasifikasi keluhan** berbasis frasa spesifik sebelum LLM (`klasifikasi_keluhan`).
-- **Dashboard operasional per toko** (filter toko & kategori, KPI, kandidat promo) untuk Barista/Penguji.
+- **Dashboard operasional** (filter kategori, KPI, kandidat promo) untuk Barista/Penguji.
+  Ruang Seduh adalah **satu kedai tunggal** — kolom `stores` CSV sumber dipertahankan apa adanya
+  di data, tetapi aplikasi memperlakukannya sebagai satu kedai Ruang Seduh (tanpa pemilih toko).
 
 ---
 
