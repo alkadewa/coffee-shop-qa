@@ -1036,8 +1036,46 @@ footer {visibility: hidden;}
   letter-spacing: 1px; vertical-align: middle; font-family: Georgia, serif;
 }
 .logo-mark.light {background: #FFF8EE; color: #4A2E1F;}
-div.stButton > button {border-radius: 12px; text-align: left; font-weight: 600;}
+div.stButton > button {border-radius: 12px; text-align: left; font-weight: 600; min-height: 42px;}
 section[data-testid="stSidebar"] {background: #FFFaf3;}
+@media (min-width: 768px) {
+  section[data-testid="stSidebar"] {min-width: 295px !important; max-width: 335px !important;}
+}
+/* --- Pilihan radio sidebar: baris besar bergaya kartu, opsi aktif berwarna penuh --- */
+section[data-testid="stSidebar"] [data-testid="stRadio"],
+section[data-testid="stSidebar"] [data-testid="stRadio"] > div {
+  display: block; width: 100%;
+}
+section[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"],
+section[data-testid="stSidebar"] [data-testid="stRadioGroup"] {
+  display: block; width: 100%;
+}
+section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-testid="stRadio"]) {
+  width: 100%;
+}
+section[data-testid="stSidebar"] [data-testid="stRadioOption"] {
+  display: flex; align-items: center; width: 100%; box-sizing: border-box;
+  padding: 11px 14px; margin: 0 0 8px 0;
+  border: 1.5px solid #E7DAC6; border-radius: 13px;
+  background: rgba(255,255,255,.72);
+  cursor: pointer; transition: background .15s ease, border-color .15s ease;
+}
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover {
+  border-color: #6F4E37; background: #FFFFFF;
+}
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) {
+  background: #6F4E37; border-color: #6F4E37;
+}
+section[data-testid="stSidebar"] [data-testid="stRadioOption"] [data-testid="stMarkdownContainer"] p {
+  font-size: 15.5px; line-height: 1.35; margin: 0; color: #4A2E1F;
+}
+section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) [data-testid="stMarkdownContainer"] p {
+  color: #FFF8EE; font-weight: 700;
+}
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+  font-size: 13px; font-weight: 700; letter-spacing: .4px; color: #6F4E37;
+  text-transform: uppercase; margin-bottom: 2px;
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -1079,6 +1117,7 @@ with st.sidebar:
         "Penguji": ["Chat", "Dataset", "Tentang"],
         "Barista / Manager": ["Chat", "Dashboard", "Tentang"],
     }[persona]
+    st.divider()
     halaman = st.radio("Menu", opsi_halaman, label_visibility="collapsed", key="halaman")
 
     st.divider()
