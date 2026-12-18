@@ -18,6 +18,7 @@ mengaktifkan vector store MiniLM multilingual bila RAM mencukupi.
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -47,7 +48,7 @@ MODEL_NAME = os.getenv("KENARI_MODEL", "deepseek-v4-1-flash")
 st.set_page_config(
     page_title="Ruang Seduh Assistant — Virtual Barista",
     page_icon="☕",
-    layout="centered",
+    layout="wide",
     initial_sidebar_state="expanded",
 )
 
@@ -1017,29 +1018,206 @@ st.markdown(
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 .stApp {background: linear-gradient(180deg, #FBF7F0 0%, #F5EDDD 100%);}
+
+/* Header bar transparan lembut agar tidak menutupi hero saat scroll */
+header[data-testid="stHeader"] {
+  background: rgba(251, 247, 240, 0.86) !important;
+  backdrop-filter: blur(8px);
+}
+button[data-testid="stExpandSidebarButton"],
+button[data-testid="stSidebarCollapseButton"] {
+  border-radius: 10px !important;
+  color: #4A2E1F !important;
+}
+
+/* Main container fleksibel penuh saat sidebar dibuka maupun ditutup */
+div[data-testid="stMainBlockContainer"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 3.75rem 2.25rem 1rem 2.25rem !important;
+  margin: 0 auto !important;
+  box-sizing: border-box;
+}
+main hr {
+  margin: 0.85rem 0;
+  border-color: #E7DAC6;
+}
+
+/* Chat input di bawah sejajar penuh dengan kontainer utama */
+div[data-testid="stBottom"] {
+  width: 100% !important;
+  background: linear-gradient(180deg, rgba(245, 237, 221, 0) 0%, #F5EDDD 28%);
+}
+div[data-testid="stBottomBlockContainer"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 0.45rem 2.25rem 1rem 2.25rem !important;
+  margin: 0 auto !important;
+  box-sizing: border-box;
+}
+div[data-testid="stChatInput"] > div {
+  border-radius: 16px !important;
+  border: 1.5px solid #DECBB2 !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(74, 46, 31, 0.07);
+}
+div[data-testid="stChatInput"] > div:focus-within {
+  border-color: #6F4E37 !important;
+  box-shadow: 0 6px 18px rgba(111, 78, 55, 0.14);
+}
+
+/* Hero banner */
 .hero {
   background: linear-gradient(135deg, #4A2E1F 0%, #6F4E37 60%, #8A5A3B 100%);
-  color: #FFF8EE; border-radius: 18px; padding: 22px 26px; margin-bottom: 14px;
+  color: #FFF8EE;
+  border-radius: 18px;
+  padding: 18px 24px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255, 248, 238, 0.14);
+  box-shadow: 0 10px 26px rgba(74, 46, 31, 0.14);
 }
-.hero h1 {margin: 0 0 4px 0; font-size: 30px; color: #FFF8EE; font-family: Georgia, 'Times New Roman', serif; letter-spacing: .3px;}
-.hero p {margin: 0; opacity: .92; font-size: 14px;}
+.hero h1 {
+  margin: 0 0 6px 0;
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.25;
+  color: #FFF8EE;
+  font-family: Georgia, 'Times New Roman', serif;
+  letter-spacing: .3px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.hero p {margin: 0; opacity: .92; font-size: 14px; line-height: 1.5;}
+.hero-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
 .pill {
-  display: inline-block; background: rgba(255,248,238,.18); color: #FFF8EE;
-  border-radius: 999px; padding: 2px 12px; margin: 8px 6px 0 0; font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255,248,238,.18);
+  border: 1px solid rgba(255,248,238,.2);
+  color: #FFF8EE;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 500;
 }
-.brand {font-size: 19px; font-weight: 700; color: #4A2E1F; font-family: Georgia, 'Times New Roman', serif;}
+
+/* Brand & logo */
+.brand {
+  display: flex;
+  align-items: center;
+  font-size: 16.5px;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #4A2E1F;
+  font-family: Georgia, 'Times New Roman', serif;
+  margin-bottom: 4px;
+}
 .logo-mark {
   display: inline-flex; align-items: center; justify-content: center;
   background: #4A2E1F; color: #FFF8EE; border-radius: 9px;
-  padding: 5px 9px; margin-right: 9px; font-size: 13px; font-weight: 800;
-  letter-spacing: 1px; vertical-align: middle; font-family: Georgia, serif;
+  padding: 5px 9px; margin-right: 10px; font-size: 13px; font-weight: 800;
+  letter-spacing: 1px; font-family: Georgia, serif; flex-shrink: 0;
 }
 .logo-mark.light {background: #FFF8EE; color: #4A2E1F;}
-div.stButton > button {border-radius: 12px; text-align: left; font-weight: 600; min-height: 42px;}
-section[data-testid="stSidebar"] {background: #FFFaf3;}
-@media (min-width: 768px) {
-  section[data-testid="stSidebar"] {min-width: 280px;}
+
+/* Tombol, kartu pesan, kartu menu, & alert */
+div.stButton > button {
+  border-radius: 12px;
+  font-weight: 600;
+  min-height: 40px;
+  border: 1px solid #E2D2BC;
+  background: rgba(255, 255, 255, 0.86);
+  color: #3D261A;
+  box-shadow: 0 1px 4px rgba(74, 46, 31, 0.04);
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease, transform .15s ease;
 }
+div.stButton > button:hover:not(:disabled) {
+  border-color: #6F4E37;
+  background: #FFFFFF;
+  color: #2B211B;
+  box-shadow: 0 4px 12px rgba(111, 78, 55, 0.11);
+  transform: translateY(-1px);
+}
+div[data-testid="stChatMessage"] {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid #EAE0D2;
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(74, 46, 31, 0.04);
+}
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  border-radius: 16px !important;
+}
+div[data-testid="stHorizontalBlock"] div[data-testid="stVerticalBlockBorderWrapper"] {
+  height: 100%;
+}
+div[data-testid="stHorizontalBlock"] div[data-testid="stVerticalBlockBorderWrapper"] > div {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+div[data-testid="stHorizontalBlock"] div[data-testid="stVerticalBlockBorderWrapper"] > div > div[data-testid="stElementContainer"]:last-child {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.menu-title {
+  min-height: 2.7em;
+  line-height: 1.35;
+  font-size: 15px;
+  color: #2B211B;
+}
+div[data-testid="stAlert"] {
+  border-radius: 14px !important;
+}
+
+/* Sidebar: hanya terapkan min/max width saat terbuka agar saat ditutup chat otomatis full/fleksibel */
+section[data-testid="stSidebar"] {
+  background: #FFFAF3;
+  border-right: 1px solid #EDE1CE;
+}
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+  padding-top: 0.5rem;
+  padding-bottom: 1.25rem;
+}
+section[data-testid="stSidebar"] hr {
+  margin: 0.65rem 0;
+  border-color: #EADBC6;
+}
+@media (min-width: 768px) {
+  section[data-testid="stSidebar"][data-collapsed="false"],
+  section[data-testid="stSidebar"][aria-expanded="true"] {
+    min-width: 272px !important;
+    max-width: 360px !important;
+  }
+  section[data-testid="stSidebar"][data-collapsed="true"],
+  section[data-testid="stSidebar"][aria-expanded="false"] {
+    min-width: 0 !important;
+    width: 0 !important;
+    max-width: 0 !important;
+    flex-basis: 0 !important;
+    border-right: none !important;
+    overflow: hidden !important;
+  }
+}
+@media (max-width: 767px) {
+  section[data-testid="stSidebar"][data-collapsed="false"],
+  section[data-testid="stSidebar"][aria-expanded="true"] {
+    box-shadow: 6px 0 24px rgba(43, 33, 27, 0.18);
+  }
+  div[data-testid="stMainBlockContainer"] {
+    padding: 3.85rem 1rem 1.25rem 1rem !important;
+  }
+  div[data-testid="stBottomBlockContainer"] {
+    padding: 0.5rem 1rem 1rem 1rem !important;
+  }
+}
+
 /* --- Pilihan radio sidebar: baris besar bergaya kartu, opsi aktif berwarna penuh --- */
 section[data-testid="stSidebar"] [data-testid="stRadio"],
 section[data-testid="stSidebar"] [data-testid="stRadio"] > div {
@@ -1054,40 +1232,27 @@ section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has([data-te
 }
 section[data-testid="stSidebar"] [data-testid="stRadioOption"] {
   display: flex; align-items: center; width: 100%; box-sizing: border-box;
-  padding: 11px 14px; margin: 0 0 8px 0;
-  border: 1.5px solid #E7DAC6; border-radius: 13px;
-  background: rgba(255,255,255,.72);
-  cursor: pointer; transition: background .15s ease, border-color .15s ease;
+  padding: 9px 13px; margin: 0 0 6px 0;
+  border: 1.5px solid #E7DAC6; border-radius: 12px;
+  background: rgba(255,255,255,.76);
+  cursor: pointer; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
 section[data-testid="stSidebar"] [data-testid="stRadioOption"]:hover {
   border-color: #6F4E37; background: #FFFFFF;
 }
 section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) {
   background: #6F4E37; border-color: #6F4E37;
+  box-shadow: 0 3px 10px rgba(111, 78, 55, 0.2);
 }
 section[data-testid="stSidebar"] [data-testid="stRadioOption"] [data-testid="stMarkdownContainer"] p {
-  font-size: 15.5px; line-height: 1.35; margin: 0; color: #4A2E1F;
+  font-size: 14.5px; line-height: 1.35; margin: 0; color: #4A2E1F !important;
 }
 section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked) [data-testid="stMarkdownContainer"] p {
-  color: #FFF8EE; font-weight: 700;
+  color: #FFF8EE !important; font-weight: 700;
 }
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-  font-size: 13px; font-weight: 700; letter-spacing: .4px; color: #6F4E37;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .5px; color: #6F4E37;
   text-transform: uppercase; margin-bottom: 2px;
-}
-
-/* Container default full width */
-main > div {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-/* Sidebar minimal width */
-section[data-testid="stSidebar"] {
-  min-width: 280px !important;
-  max-width: 400px !important;
 }
 </style>
 """,
@@ -1295,8 +1460,8 @@ def render_panel_pesanan():
         cb1, cb2 = st.columns(2)
         with cb1:
             if st.button("Simpan Pesanan", key="cart-save", width="stretch"):
-                # Simpan pesanan ke session state untuk ditampilkan di halaman Tentuan
-                st.session_state["pesanan_tersimpan"] = cart
+                # Simpan salinan pesanan ke session state untuk ditampilkan di halaman Tentang
+                st.session_state["pesanan_tersimpan"] = {k: dict(v) for k, v in cart.items()}
                 st.toast("Pesanan berhasil disimpan!")
         with cb2:
             if st.button("Kosongkan pesanan", key="cart-clear", width="stretch"):
@@ -1330,25 +1495,32 @@ def render_menu_visual():
         st.markdown(f"### {kat}")
         rows = filtered[filtered["category"] == kat]
 
-        # Layout full width: 4 kolom di desktop, 2 di mobile
+        # Layout full width: 4 kolom per baris agar sejajar rapi
         if len(rows) > 0:
-            cols = st.columns([3, 3, 3, 3])
-            for i, row in enumerate(rows.itertuples()):
-                with cols[i % 4]:
-                    with st.container(border=True):
-                        st.markdown(f"**{row.item_name}** ({row.size})")
-                        st.caption(f"{row.type} · terjual {int(row.qty_sold):,} unit")
-                        label_harga = f"**${float(row.price_usd):.2f}**"
-                        if f"{row.item_id}|{row.size}" in terlaris:
-                            label_harga += " · Terlaris"
-                        st.markdown(label_harga)
-                        if st.button(
-                            "Tambah", key=f"menu-{row.item_id}-{row.size}",
-                            disabled=komp is None, width="stretch",
-                        ):
-                            komp["tambah_item"](st.session_state.thread_id, row.item_id, row.size)
-                            st.toast(f"Ditambahkan: {row.item_name} ({row.size})")
-                            st.rerun()
+            baris_item = list(rows.itertuples())
+            for awal in range(0, len(baris_item), 4):
+                cols = st.columns(4)
+                for j, row in enumerate(baris_item[awal:awal + 4]):
+                    with cols[j]:
+                        with st.container(border=True):
+                            nama_aman = html.escape(str(row.item_name))
+                            size_aman = html.escape(str(row.size))
+                            st.markdown(
+                                f'<div class="menu-title"><strong>{nama_aman}</strong> ({size_aman})</div>',
+                                unsafe_allow_html=True,
+                            )
+                            st.caption(f"{row.type} · terjual {int(row.qty_sold):,} unit")
+                            label_harga = f"**${float(row.price_usd):.2f}**"
+                            if f"{row.item_id}|{row.size}" in terlaris:
+                                label_harga += " · Terlaris"
+                            st.markdown(label_harga)
+                            if st.button(
+                                "Tambah", key=f"menu-{row.item_id}-{row.size}",
+                                disabled=komp is None, width="stretch",
+                            ):
+                                komp["tambah_item"](st.session_state.thread_id, row.item_id, row.size)
+                                st.toast(f"Ditambahkan: {row.item_name} ({row.size})")
+                                st.rerun()
         else:
             st.info(f"Kategori '{kat}' tidak memiliki item.")
 
@@ -1432,9 +1604,11 @@ st.markdown(
 <div class="hero">
   <h1><span class="logo-mark light">RS</span>Ruang Seduh Assistant</h1>
   <p>Tanya harga, rekomendasi, menu terlaris, dan ketersediaan toko — dijawab langsung dari katalog Ruang Seduh.</p>
-  <span class="pill">{n_item} pilihan menu</span>
-  <span class="pill">{n_kategori} kategori</span>
-  <span class="pill">{"Online" if MODE_ONLINE else "Lokal"}</span>
+  <div class="hero-pills">
+    <span class="pill">{n_item} pilihan menu</span>
+    <span class="pill">{n_kategori} kategori</span>
+    <span class="pill">{"Online" if MODE_ONLINE else "Lokal"}</span>
+  </div>
 </div>
 """,
     unsafe_allow_html=True,
@@ -1625,33 +1799,43 @@ elif halaman == "Tentang" and persona == "Pelanggan":
     # Tampilkan pesanan pelanggan
     st.markdown("### Pesanan Pelanggan")
 
-    # Cek apakah ada pesanan yang tersimpan
-    if "pesanan_tersimpan" in st.session_state and st.session_state["pesanan_tersimpan"]:
-        pesanan = st.session_state["pesanan_tersimpan"]
+    pesanan = st.session_state.get("pesanan_tersimpan") or {}
+    if pesanan:
+        with st.container(border=True):
+            st.info(f"**Pesanan tersimpan:** {len(pesanan)} jenis item")
+            daftar_item: list[dict] = []
+            total = 0.0
+            for item_key, detail in pesanan.items():
+                if isinstance(detail, dict):
+                    nama = detail.get("item_name", "Item")
+                    size = detail.get("size", "-")
+                    qty = int(detail.get("qty", 1))
+                    harga = float(detail.get("price_usd", 0.0))
+                    daftar_item.append(detail)
+                else:
+                    row = df_tampilan[df_tampilan["item_id"] == item_key.split("|")[0]].iloc[0]
+                    size = item_key.split("|")[1] if "|" in item_key else str(row["size"])
+                    nama = str(row["item_name"])
+                    qty = int(detail)
+                    harga = float(row["price_usd"])
+                    daftar_item.append({
+                        "item_name": nama, "size": size, "category": str(row["category"]),
+                        "type": str(row["type"]), "price_usd": harga, "qty": qty,
+                    })
+                subtotal = harga * qty
+                total += subtotal
+                st.markdown(f"- **{nama}** ({size}) x{qty} — **${subtotal:.2f}**")
 
-        # Tampilkan ringkasan pesanan
-        st.info(f"**Pesanan tersimpan:** {len(pesanan)} item")
-
-        # Tampilkan detail pesanan
-        for item_id, qty in pesanan.items():
-            # Cari detail item dari dataframe
-            row = df_tampilan[df_tampilan["item_id"] == item_id.split("|")[0]].iloc[0]
-            size = item_id.split("|")[1]
-            nama = row["item_name"]
-            harga = row["price_usd"]
-            st.markdown(f"- **{nama}** ({size}) x{qty} — ${harga * qty:.2f}")
-
-        # Tampilkan total
-        total = sum(
-            df_tampilan[df_tampilan["item_id"] == item_id.split("|")[0]].iloc[0]["price_usd"] * qty
-            for item_id, qty in pesanan.items()
-        )
-        st.markdown(f"**Total:** ${total:.2f}")
-
-        # Tombol kosongkan pesanan
-        if st.button("Kosongkan Pesanan", key="kosongkan_pesanan"):
-            st.session_state["pesanan_tersimpan"] = {}
-            st.rerun()
+            menit = estimasi_menit_pesanan(daftar_item)
+            poin = hitung_poin(total)
+            st.divider()
+            st.markdown(
+                f"**Total: ${total:.2f}** · Estimasi siap ±{menit} menit · "
+                f"{poin['poin']} poin loyalitas"
+            )
+            if st.button("Kosongkan Pesanan Tersimpan", key="kosongkan_pesanan"):
+                st.session_state["pesanan_tersimpan"] = {}
+                st.rerun()
     else:
         st.info("Belum ada pesanan yang tersimpan. Gunakan tombol 'Simpan Pesanan' di panel pesanan untuk menyimpan pesanan Anda.")
 elif halaman == "Tentang" and persona == "Barista / Manager":
