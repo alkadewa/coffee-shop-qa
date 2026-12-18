@@ -1075,6 +1075,12 @@ section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
   font-size: 13px; font-weight: 700; letter-spacing: .4px; color: #6F4E37;
   text-transform: uppercase; margin-bottom: 2px;
 }
+
+/* Sidebar full width */
+section[data-testid="stSidebar"] {
+  min-width: 300px !important;
+  max-width: 400px !important;
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -1236,7 +1242,7 @@ def render_panel_pesanan():
     if komp is None or persona == "Barista / Manager":
         return
     cart = komp["keranjang"].get(st.session_state.thread_id, {})
-    with st.container(border=True):
+    with st.container(border=True, width="100%"):
         st.markdown("**Pesanan Anda**")
         if not cart:
             st.caption(
@@ -1249,7 +1255,7 @@ def render_panel_pesanan():
         for kunci, e in list(cart.items()):
             subtotal_baris = float(e["price_usd"]) * int(e["qty"])
             total += subtotal_baris
-            c_nama, c_min, c_plus = st.columns([5, 1, 1])
+            c_nama, c_min, c_plus = st.columns([6, 1, 1])
             c_nama.markdown(f"{e['item_name']} ({e['size']}) x{int(e['qty'])} — **${subtotal_baris:.2f}**")
             if c_min.button("−", key=f"cart-minus-{kunci}", width="stretch"):
                 if int(e["qty"]) <= 1:
@@ -1281,7 +1287,7 @@ def render_panel_pesanan():
         cb1, cb2 = st.columns(2)
         with cb1:
             if st.button("Simpan Pesanan", key="cart-save", width="stretch"):
-                # Simpan pesanan ke session state untuk ditampilkan di halaman Tentang
+                # Simpan pesanan ke session state untuk ditampilkan di halaman Tentuan
                 st.session_state["pesanan_tersimpan"] = cart
                 st.toast("Pesanan berhasil disimpan!")
         with cb2:
@@ -1296,37 +1302,48 @@ def render_menu_visual():
         st.error("Menu belum tersedia.")
         return
     st.subheader("Menu Ruang Seduh")
-    st.caption("Pilih kategori, lalu tekan Tambah. Pesananmu muncul di panel bawah.")
+    st.caption("Tekan Tambah untuk menambahkan item ke pesanan. Pesananmu muncul di panel bawah.")
+
+    # Tampilkan semua kategori dengan tombol filter
     kategori = st.multiselect(
-        "Kategori", sorted(df_tampilan["category"].unique()),
+        "Filter Kategori", sorted(df_tampilan["category"].unique()),
         default=sorted(df_tampilan["category"].unique()), key="menu-kategori",
     )
     filtered = df_tampilan[df_tampilan["category"].isin(kategori)]
+
     if filtered.empty:
-        st.info("Tidak ada kategori terpilih.")
-    else:
-        terlaris = {f"{r.item_id}|{r.size}" for r in df_tampilan.nlargest(10, "qty_sold").itertuples()}
-        for kat in sorted(filtered["category"].unique()):
-            st.markdown(f"**{kat}**")
-            rows = filtered[filtered["category"] == kat]
-            for i in range(0, len(rows), 3):
-                cols = st.columns(3)
-                for j, row in enumerate(rows.iloc[i:i + 3].itertuples()):
-                    with cols[j]:
-                        with st.container(border=True, width="100%"):
-                            st.markdown(f"**{row.item_name}** ({row.size})")
-                            st.caption(f"{row.type} · terjual {int(row.qty_sold):,} unit")
-                            label_harga = f"**${float(row.price_usd):.2f}**"
-                            if f"{row.item_id}|{row.size}" in terlaris:
-                                label_harga += " · Terlaris"
-                            st.markdown(label_harga)
-                            if st.button(
-                                "Tambah", key=f"menu-{row.item_id}-{row.size}",
-                                disabled=komp is None, width="stretch",
-                            ):
-                                komp["tambah_item"](st.session_state.thread_id, row.item_id, row.size)
-                                st.toast(f"Ditambahkan: {row.item_name} ({row.size})")
-                                st.rerun()
+        st.info("Tidak ada kategori terpilih. Semua kategori akan ditampilkan.")
+        filtered = df_tampilan
+
+    terlaris = {f"{r.item_id}|{r.size}" for r in df_tampilan.nlargest(10, "qty_sold").itertuples()}
+
+    # Tampilkan semua kategori
+    for kat in sorted(filtered["category"].unique()):
+        st.markdown(f"### {kat}")
+        rows = filtered[filtered["category"] == kat]
+
+        # Layout full width: 4 kolom di desktop, 2 di mobile
+        if len(rows) > 0:
+            cols = st.columns([3, 3, 3, 3])
+            for i, row in enumerate(rows.itertuples()):
+                with cols[i % 4]:
+                    with st.container(border=True):
+                        st.markdown(f"**{row.item_name}** ({row.size})")
+                        st.caption(f"{row.type} · terjual {int(row.qty_sold):,} unit")
+                        label_harga = f"**${float(row.price_usd):.2f}**"
+                        if f"{row.item_id}|{row.size}" in terlaris:
+                            label_harga += " · Terlaris"
+                        st.markdown(label_harga)
+                        if st.button(
+                            "Tambah", key=f"menu-{row.item_id}-{row.size}",
+                            disabled=komp is None, width="stretch",
+                        ):
+                            komp["tambah_item"](st.session_state.thread_id, row.item_id, row.size)
+                            st.toast(f"Ditambahkan: {row.item_name} ({row.size})")
+                            st.rerun()
+        else:
+            st.info(f"Kategori '{kat}' tidak memiliki item.")
+
     render_panel_pesanan()
 
 
