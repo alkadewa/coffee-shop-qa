@@ -1236,12 +1236,12 @@ def render_panel_pesanan():
     if komp is None or persona == "Barista / Manager":
         return
     cart = komp["keranjang"].get(st.session_state.thread_id, {})
-    with st.container(border=True, width="100%"):
+    with st.container(border=True):
         st.markdown("**Pesanan Anda**")
         if not cart:
             st.caption(
                 "Masih kosong — tambahkan dari halaman Menu, atau lewat chat "
-                "(mis. “pesan 1 Cappuccino Large”)."
+                "(mis. 'pesan 1 Cappuccino Large')."
             )
             return
         items = list(cart.values())
@@ -1249,7 +1249,7 @@ def render_panel_pesanan():
         for kunci, e in list(cart.items()):
             subtotal_baris = float(e["price_usd"]) * int(e["qty"])
             total += subtotal_baris
-            c_nama, c_min, c_plus = st.columns([6, 1, 1])
+            c_nama, c_min, c_plus = st.columns([5, 1, 1])
             c_nama.markdown(f"{e['item_name']} ({e['size']}) x{int(e['qty'])} — **${subtotal_baris:.2f}**")
             if c_min.button("−", key=f"cart-minus-{kunci}", width="stretch"):
                 if int(e["qty"]) <= 1:
