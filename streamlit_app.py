@@ -1038,7 +1038,7 @@ footer {visibility: hidden;}
 div.stButton > button {border-radius: 12px; text-align: left; font-weight: 600; min-height: 42px;}
 section[data-testid="stSidebar"] {background: #FFFaf3;}
 @media (min-width: 768px) {
-  section[data-testid="stSidebar"] {min-width: 295px !important; max-width: 335px !important;}
+  section[data-testid="stSidebar"] {min-width: 280px;}
 }
 /* --- Pilihan radio sidebar: baris besar bergaya kartu, opsi aktif berwarna penuh --- */
 section[data-testid="stSidebar"] [data-testid="stRadio"],
@@ -1074,50 +1074,6 @@ section[data-testid="stSidebar"] [data-testid="stRadioOption"]:has(input:checked
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
   font-size: 13px; font-weight: 700; letter-spacing: .4px; color: #6F4E37;
   text-transform: uppercase; margin-bottom: 2px;
-}
-
-/* Sidebar full width */
-section[data-testid="stSidebar"] {
-  min-width: 300px !important;
-  max-width: 400px !important;
-}
-
-/* Main content full width saat sidebar ditutup */
-main[data-testid="stMainContent"] {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin-left: 0 !important;
-  padding: 1rem !important;
-}
-
-/* Hilangkan gap kosong di sebelah kiri saat sidebar tidak aktif */
-[data-testid="stVerticalBlock"] > div {
-  width: 100% !important;
-}
-
-/* Container utama full width - override semua container */
-[data-testid="stVerticalBlock"] {
-  width: 100% !important;
-  max-width: 100% !important;
-}
-
-/* Force layout container ke full width */
-div[data-testid="stAppLayoutMain"] {
-  width: 100% !important;
-  max-width: 100% !important;
-}
-
-/* Hapus margin kiri dan kanan */
-div[data-testid="stMarkdown"] {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-/* Reset semua container */
-.container {
-  width: 100% !important;
-  max-width: 100% !important;
-  margin: 0 !important;
 }
 </style>
 """,
