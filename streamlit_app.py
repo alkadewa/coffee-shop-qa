@@ -1095,10 +1095,29 @@ main[data-testid="stMainContent"] {
   width: 100% !important;
 }
 
-/* Container utama full width */
+/* Container utama full width - override semua container */
 [data-testid="stVerticalBlock"] {
   width: 100% !important;
   max-width: 100% !important;
+}
+
+/* Force layout container ke full width */
+div[data-testid="stAppLayoutMain"] {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+/* Hapus margin kiri dan kanan */
+div[data-testid="stMarkdown"] {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Reset semua container */
+.container {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
 }
 </style>
 """,
