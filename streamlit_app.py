@@ -1081,6 +1081,25 @@ section[data-testid="stSidebar"] {
   min-width: 300px !important;
   max-width: 400px !important;
 }
+
+/* Main content full width saat sidebar ditutup */
+main[data-testid="stMainContent"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  padding: 1rem !important;
+}
+
+/* Hilangkan gap kosong di sebelah kiri saat sidebar tidak aktif */
+[data-testid="stVerticalBlock"] > div {
+  width: 100% !important;
+}
+
+/* Container utama full width */
+[data-testid="stVerticalBlock"] {
+  width: 100% !important;
+  max-width: 100% !important;
+}
 </style>
 """,
     unsafe_allow_html=True,
