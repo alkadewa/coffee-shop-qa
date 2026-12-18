@@ -1075,6 +1075,20 @@ section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
   font-size: 13px; font-weight: 700; letter-spacing: .4px; color: #6F4E37;
   text-transform: uppercase; margin-bottom: 2px;
 }
+
+/* Container default full width */
+main > div {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Sidebar minimal width */
+section[data-testid="stSidebar"] {
+  min-width: 280px !important;
+  max-width: 400px !important;
+}
 </style>
 """,
     unsafe_allow_html=True,
