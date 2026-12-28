@@ -27,7 +27,8 @@ ketersediaan tidak diarang.
 Aplikasi ini **tidak** melayani pemesanan (tidak ada keranjang/order builder/WhatsApp) — murni
 tanya-jawab katalog. Ruang Seduh adalah **satu kedai tunggal** — kolom `stores` CSV sumber
 dipertahankan apa adanya di file data, tetapi tidak ditampilkan dan diperlakukan sebagai satu
-kedai Ruang Seduh. Model selalu mengikuti variabel `KENARI_MODEL` (di Railway: tab Variables).
+kedai Ruang Seduh. Model dapat diganti lewat dropdown *Model AI (Kenari)* di sidebar
+(default mengikuti `KENARI_MODEL`) untuk membandingkan respon chatbot antar-model.
 
 ---
 
@@ -170,10 +171,13 @@ ChatOpenAI(
 
 Variabel yang bisa dioverride: `KENARI_API_KEY`, `KENARI_BASE_URL`, `KENARI_MODEL`.
 
-**Pemilihan model:** tidak ada pemilih model di UI (sidebar sengaja sederhana). Model mengikuti
-variabel `KENARI_MODEL` (di Railway: tab Variables) — ubah variabel itu lalu redeploy untuk
-mengganti model. Model yang dipakai aplikasi harus mendukung **tool calling** (wajib untuk mode
-Agent). Katalog lengkap: <https://kenari.id/models>.
+**Pemilihan model:** dropdown *Model AI (Kenari)* di sidebar mengambil katalog live dari
+`GET https://kenari.id/v1/models` (di-cache 1 jam via `st.cache_data`), difilter hanya model
+endpoint `chat` yang mendukung **tool calling** (wajib untuk mode Agent) dan belum sunset;
+model `:free` ditandai *Gratis*. Default dropdown mengikuti `KENARI_MODEL` (ubah lewat Railway
+→ Variables bila ingin mengganti default deploy). Mengganti model membuat thread agent baru
+(memory reset) agar perbandingan respon antar-model adil; klik *Percakapan baru* untuk
+membersihkan riwayat layar. Katalog lengkap: <https://kenari.id/models>.
 
 ---
 

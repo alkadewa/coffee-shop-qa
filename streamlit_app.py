@@ -19,8 +19,11 @@ mengaktifkan vector store MiniLM multilingual bila RAM mencukupi.
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
+import time
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -631,8 +634,59 @@ def ambil_key_tersimpan() -> str:
         return ""
 
 
-# Pemilih model dihapus agar sidebar sederhana: model selalu mengikuti
-# variabel lingkungan KENARI_MODEL (di Railway: tab Variables).
+@st.cache_data(ttl=3600, show_spinner=False)
+def muat_katalog_model(base_url: str) -> list[dict]:
+    """Ambil katalog model LIVE dari GET {base_url}/models (publik, tanpa key).
+
+    Hanya model yang layak untuk aplikasi ini yang dipertahankan:
+    endpoint "chat" DAN mendukung tool calling (wajib untuk mode Agent —
+    model tanpa tool_call akan diam-diam tidak pernah memanggil @tool),
+    serta belum melewati masa sunset. Harga dinormalisasi dari
+    micro-IDR/1M token menjadi Rupiah/1M token.
+    Kegagalan jaringan mengembalikan [] (UI jatuh ke model default env).
+    Daftar ini dipakai pemilih "Model AI (Kenari)" di sidebar untuk
+    membandingkan respon chatbot antar-model.
+    """
+    try:
+        req = urllib.request.Request(
+            base_url.rstrip("/") + "/models",
+            headers={"Accept": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+    except Exception:
+        return []
+    sekarang = int(time.time())
+    hasil: list[dict] = []
+    for m in data.get("data", []):
+        if "chat" not in (m.get("endpoints") or []):
+            continue
+        if not m.get("tool_call"):
+            continue
+        sunset = m.get("sunset_at")
+        if sunset is not None and int(sunset) <= sekarang:
+            continue
+        pricing = m.get("pricing") or {}
+
+        def _rp(micro):
+            return int(round(micro / 1_000_000)) if isinstance(micro, (int, float)) else None
+
+        hasil.append({
+            "id": m.get("id", ""),
+            "name": m.get("name") or m.get("id", ""),
+            "owned_by": m.get("owned_by") or "",
+            "free": bool(pricing.get("free")) or str(m.get("id", "")).endswith(":free"),
+            "input_rp": _rp(pricing.get("input")),
+            "output_rp": _rp(pricing.get("output")),
+            "context_length": m.get("context_length"),
+        })
+    hasil.sort(key=lambda x: x["name"].lower())
+    return hasil
+
+
+def _label_model(m: dict) -> str:
+    gratis = " · Gratis" if m.get("free") else ""
+    return f"{m['name']} ({m['id']}){gratis}"
 
 
 # ---------------------------------------------------------------------------
@@ -928,9 +982,50 @@ with st.sidebar:
     )
 
     st.divider()
-    # Model tetap dari variabel KENARI_MODEL — tidak ada pemilih model di sidebar.
-    model_terpilih = MODEL_NAME
-    st.caption(f"Model: `{model_terpilih}`")
+    # Pemilihan model AI (Kenari) — untuk membandingkan respon chatbot antar-model.
+    # Default mengikuti variabel KENARI_MODEL; daftar diambil LIVE dari katalog Kenari
+    # dan difilter hanya model chat yang mendukung tool calling (syarat mode Agent).
+    katalog = muat_katalog_model(BASE_URL)
+    peta_model = {m["id"]: m for m in katalog}
+    if MODEL_NAME not in peta_model:
+        # Default env tidak ada di katalog chat+tool saat ini: tetap tampilkan
+        # sebagai opsi pertama agar perilaku lama tidak hilang diam-diam.
+        peta_model[MODEL_NAME] = {
+            "id": MODEL_NAME, "name": MODEL_NAME, "owned_by": "",
+            "free": False, "input_rp": None, "output_rp": None, "context_length": None,
+        }
+    opsi_id = [MODEL_NAME] + [m["id"] for m in katalog if m["id"] != MODEL_NAME]
+    model_terpilih = st.selectbox(
+        "Model AI (Kenari)",
+        opsi_id,
+        index=0,
+        format_func=lambda mid: _label_model(peta_model[mid]),
+        help=(
+            "Pilih model untuk membandingkan respon chatbot. Daftar diambil LIVE dari "
+            "katalog Kenari (GET /v1/models), hanya model chat yang mendukung tool calling. "
+            "Default mengikuti KENARI_MODEL. Ganti model = thread agent baru (memory reset) "
+            "agar perbandingan adil."
+        ),
+    )
+    m_terpilih = peta_model.get(model_terpilih, {})
+    if m_terpilih.get("free"):
+        detail_model = "Gratis (`:free`, tidak memotong saldo)"
+    elif m_terpilih.get("input_rp") is not None:
+        detail_model = f"Rp{m_terpilih['input_rp']:,} in / Rp{m_terpilih['output_rp']:,} out per 1M token"
+    else:
+        detail_model = "Harga tidak tersedia di katalog live"
+    konteks = f" · konteks {m_terpilih['context_length']:,}" if m_terpilih.get("context_length") else ""
+    st.caption(f"{detail_model}{konteks}")
+    if not katalog:
+        st.caption("Katalog live gagal dimuat — memakai model default (`KENARI_MODEL`).")
+    # Ganti model -> agent baru (checkpointer baru): thread memory di-reset,
+    # riwayat yang tampil di layar tidak dihapus (klik "Percakapan baru" untuk bersih total).
+    model_sebelumnya = st.session_state.get("model_terakhir")
+    if model_sebelumnya is not None and model_sebelumnya != model_terpilih:
+        st.session_state.thread_id = "web-" + uuid.uuid4().hex[:8]
+        st.caption("Model diganti — thread agent baru dimulai (memory reset) untuk perbandingan yang adil.")
+    st.session_state.model_terakhir = model_terpilih
+    st.caption(f"Endpoint: `{BASE_URL}`")
 
     key_tersimpan = ambil_key_tersimpan()
     if key_tersimpan:
@@ -1337,7 +1432,7 @@ Pertanyaan pengguna
 | Ch. 7 — LLMs for Data Science | Halaman **Menu** (daftar & harga per ukuran) + **Dataset** (EDA: KPI, grafik per kategori, tabel katalog) + tool `statistik_menu`/`menu_terlaris`/`menu_paling_lambat` via chat; AutoML **tidak** diklaim |
 
 ### Model & hosting (Railway)
-- Model mengikuti variabel **`KENARI_MODEL`** di Railway (tab Variables) melalui endpoint `KENARI_BASE_URL`; mengganti model berarti mengubah variabel tersebut lalu redeploy. Katalog model: [kenari.id/models](https://kenari.id/models)
+- Model dapat dipilih lewat dropdown **"Model AI (Kenari)"** di sidebar untuk membandingkan respon chatbot antar-model. Daftarnya diambil **live** dari katalog Kenari (`GET /v1/models`, di-cache 1 jam) lalu difilter hanya model endpoint `chat` yang **mendukung tool calling** — syarat wajib mode Agent; model tanpa tool_call tidak akan pernah memanggil `@tool` secara diam-diam. Default mengikuti variabel **`KENARI_MODEL`** di Railway (tab Variables). Model berlabel **Gratis** (`:free`) tidak memotong saldo. Mengganti model memulai thread agent baru (memory reset) agar perbandingan adil. Katalog lengkap: [kenari.id/models](https://kenari.id/models)
 - API key dibaca dari variabel **`KENARI_API_KEY`** (Railway → Variables), sehingga pengunjung tidak perlu memasukkan key apa pun untuk memakai chat.
 - Di hosting publik, retriever memakai **TF-IDF** yang ringan agar start cepat dan tidak boros RAM. Vector store MiniLM multilingual tetap didemonstrasikan di notebook.
 - `estimasi_revenue = price_usd × qty_sold` adalah asumsi analitis, bukan data akuntansi.
