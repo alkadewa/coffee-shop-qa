@@ -11,21 +11,23 @@ ketersediaan tidak diarang.
 
 > Mini Project — Generative AI Fundamental (GNF), CCIT Fakultas Teknik UI.
 
-**Fitur Ruang Seduh Assistant (v2):**
+**Fitur Ruang Seduh Assistant** — sidebar sederhana berisi tepat empat menu:
 
-- **Mode Pelanggan / Penguji / Barista–Manager** — tampilan pelanggan bersih (tanpa jargon);
-  detail teknis LangChain hanya di Mode Penguji; Mode Barista memakai system prompt operasional.
-- **Halaman Menu visual** per kategori dengan tombol *Tambah* ke keranjang.
-- **Smart Order Builder** — pesan lewat chat (`tambah_pesanan`) atau tombol Menu →
-  keranjang per `thread_id` → total, estimasi waktu, poin loyalitas → ringkasan siap kirim via WhatsApp.
-- **Rekomendasi & pairing** (`rekomendasi_menu`, `pasangan_menu`), **menu paling lambat** (`menu_paling_lambat`).
-- **Kalkulator loyalitas & estimasi waktu pickup** — tool deterministik berbasis aturan bisnis
-  *contoh* Ruang Seduh (1 poin per $1; 100 poin = minuman gratis ≤ $5.00; waktu seduh per jenis
-  minuman) — lihat `hitung_poin`/`estimasi_menit_satu` di `streamlit_app.py`.
-- **Klasifikasi keluhan** berbasis frasa spesifik sebelum LLM (`klasifikasi_keluhan`).
-- **Dashboard operasional** (filter kategori, KPI, kandidat promo) untuk Barista/Penguji.
-  Ruang Seduh adalah **satu kedai tunggal** — kolom `stores` CSV sumber dipertahankan apa adanya
-  di data, tetapi aplikasi memperlakukannya sebagai satu kedai Ruang Seduh (tanpa pemilih toko).
+- **Chat — Tanya Menu**: pengguna bertanya apa saja tentang menu (harga & ukuran, rekomendasi,
+  ketersediaan, menu terlaris, pasangan pendamping). Dijawab satu mode Agent LangChain
+  (`create_agent` + custom tools + retriever RAG + memory per `thread_id`); jejak tool dapat
+  dibuka pada expander *Sumber jawaban (tool yang dipakai)* di setiap jawaban.
+- **Menu — Daftar & Harga**: daftar lengkap semua menu Ruang Seduh per kategori, masing-masing
+  dengan caption singkat dari jenisnya dan **harga per ukuran** (Small/Standard/Regular/Large),
+  lengkap dengan pencarian nama/jenis dan filter kategori.
+- **Dataset**: dataset sumber (`data/coffee_shop_menu.csv`), ringkasan statistik, grafik per
+  kategori, dan tabel katalog lengkap.
+- **Tentang — Arsitektur**: penjelasan alur dan komponen LangChain project ini.
+
+Aplikasi ini **tidak** melayani pemesanan (tidak ada keranjang/order builder/WhatsApp) — murni
+tanya-jawab katalog. Ruang Seduh adalah **satu kedai tunggal** — kolom `stores` CSV sumber
+dipertahankan apa adanya di file data, tetapi tidak ditampilkan dan diperlakukan sebagai satu
+kedai Ruang Seduh. Model selalu mengikuti variabel `KENARI_MODEL` (di Railway: tab Variables).
 
 ---
 
@@ -33,7 +35,7 @@ ketersediaan tidak diarang.
 
 | Pertanyaan prosedur | Jawaban |
 |---|---|
-| Masalah apa yang diselesaikan? | Pelanggan/barista butuh jawaban cepat & akurat tentang 80 item menu (harga, ukuran, penjualan, toko). LLM polos rawan halusinasi harga. |
+| Masalah apa yang diselesaikan? | Pengguna butuh jawaban cepat & akurat tentang 80 item menu Ruang Seduh (harga, ukuran, penjualan, ketersediaan). LLM polos rawan halusinasi harga. |
 | Input pengguna | Pertanyaan teks bahasa Indonesia (boleh lanjutan/beruntun). |
 | Output yang diharapkan | Jawaban percakapan ringkas + fakta dari data + bukti tool/sumber. |
 | Pola aplikasi (silabus) | **Chatbot RAG (Ch. 5) + Assistant dengan Agent & Custom Tools (Ch. 4)**. |
@@ -168,11 +170,10 @@ ChatOpenAI(
 
 Variabel yang bisa dioverride: `KENARI_API_KEY`, `KENARI_BASE_URL`, `KENARI_MODEL`.
 
-**Pemilih model di UI:** dropdown *Model AI (Kenari)* di sidebar mengambil katalog live dari
-`GET https://kenari.id/v1/models` (di-cache 1 jam via `st.cache_data`), difilter hanya model
-endpoint `chat` yang mendukung **tool calling** (wajib untuk mode Agent) dan belum sunset;
-model `:free` ditandai *Gratis*. Default dropdown mengikuti `KENARI_MODEL`. Mengganti model
-membuat agent/checkpointer baru (thread memory reset). Katalog lengkap: <https://kenari.id/models>.
+**Pemilihan model:** tidak ada pemilih model di UI (sidebar sengaja sederhana). Model mengikuti
+variabel `KENARI_MODEL` (di Railway: tab Variables) — ubah variabel itu lalu redeploy untuk
+mengganti model. Model yang dipakai aplikasi harus mendukung **tool calling** (wajib untuk mode
+Agent). Katalog lengkap: <https://kenari.id/models>.
 
 ---
 
@@ -193,9 +194,9 @@ membuat agent/checkpointer baru (thread memory reset). Katalog lengkap: <https:/
 
 **Skrip presentasi 3 menit**
 1. Tunjukkan masalah + diagram arsitektur.
-2. Demo 2 pertanyaan normal (perhatikan panel *Tool & sumber* + badge *✅ terverifikasi katalog*),
-   lalu ganti **Mode jawab → 🔗 RAG murni (LCEL)** dan tanyakan hal yang sama — bandingkan panel
-   jejaknya (dokumen retriever + skor) dengan mode Agent.
+2. Demo 2 pertanyaan normal di halaman **Chat** (perhatikan expander *Sumber jawaban (tool yang
+   dipakai)* + badge *terverifikasi katalog*), lalu tunjukkan halaman **Menu** (daftar & harga
+   per ukuran) dan **Dataset**. Bandingkan dengan chain RAG murni (LCEL) di notebook §6 bila ditanya.
 3. Demo pertanyaan lanjutan → buktikan memory (mode Agent).
 4. Demo pertanyaan menjebak → buktikan anti-halusinasi.
 5. Tampilkan skor evaluasi §10 dan jelaskan keterbatasan.
